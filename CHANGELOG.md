@@ -2,6 +2,26 @@
 
 All notable changes to this project are documented in this file.
 
+## v2.3.0
+
+The finish pass: encrypted share links, a reader view, and fixed edge cases in the task flow.
+
+### New features
+
+- **Encrypted share links.** An optional passphrase seals the link with AES-GCM and PBKDF2; the receiver unlocks it in the browser.
+- **Reader mode.** A toggle turns the transcript into clean paragraphs without timestamps, useful for reading and screen readers.
+
+### Improvements
+
+- **Shared links open directly.** A link with a share payload now lands on the shared view instead of the home page.
+- **Share results per file.** Each result keeps its own link, and the link stays visible after copying.
+- **Compact density.** The setting now scales the spacing token instead of overriding padding classes, so layouts stay intact.
+- **Template defaults.** Templates only change the translation target when the template actually translates.
+
+### Bug fixes
+
+- **Hidden translation target no longer forces English.** With the task set to Transcribe, picking a translation target earlier could silently switch Whisper into English output. Verified with an Indonesian recording that now stays Indonesian.
+- **No stale link state.** Share links no longer appear on every result card or disappear after being copied.
 ## v2.2.0
 
 A polish and portability release: faster starts with templates, readable on more devices, and projects that can move between browsers.

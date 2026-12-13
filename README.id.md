@@ -79,7 +79,7 @@
 | **Ekspor dwibahasa** | SRT, VTT, CSV, dan Markdown berisi teks asli dan terjemahan sekaligus |
 | **Salin dan unduh** | Satu klik ke clipboard, atau simpan format pilihan per file |
 | **Ekspor ZIP** | Unduh semua transkrip selesai dalam satu arsip, termasuk halaman viewer mandiri masing-masing |
-| **Tautan berbagi hanya-baca** | Transkrip terkompresi di dalam URL, tanpa upload atau akun; tampilan bersama bisa beralih ke terjemahan |
+| **Tautan berbagi hanya-baca** | Transkrip terkompresi di dalam URL, tanpa upload atau akun; enkripsi passphrase opsional; tampilan bersama bisa beralih ke terjemahan |
 | **Viewer 2.0** | HTML mandiri dengan kata karaoke, pencarian, kecepatan, bab, tema, dan cetak |
 | **Waveform dengan seek** | Waveform kanvas dengan isi progress; klik di mana pun untuk melompat |
 | **Sinkron pemutaran** | Dengarkan audio dengan segmen aktif tersorot; klik timestamp mana pun untuk melompat |
@@ -87,6 +87,7 @@
 | **Geser timestamp** | Geser seluruh timestamp maju atau mundur 1 detik, berguna untuk rekaman dengan intro |
 | **Pencarian di transkrip** | Saring kecocokan, redupkan baris non-cocok, lompat ke hasil pertama |
 | **Edit langsung** | Edit segmen mana pun langsung di daftar; ekspor mengikuti tulisan kamu |
+| **Mode baca** | Paragraf bersih tanpa timestamp, untuk dibaca atau dibacakan screen reader |
 | **Statistik kata dan segmen** | Footer hasil menampilkan jumlah kata dan segmen |
 | **Kata per menit** | Footer menampilkan kata per menit untuk seluruh transkrip |
 | **Ulangi transkripsi** | Ulangi dengan pengaturan sekarang; memakai PCM di memori, tanpa dekode ulang |

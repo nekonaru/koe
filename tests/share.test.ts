@@ -61,4 +61,12 @@ describe('shareUrl', () => {
     const encoded = await encodeShare(bilingual)
     expect(await decodeShare(encoded)).toEqual(bilingual)
   })
+
+  it('encrypts with a passphrase and refuses the wrong one', async () => {
+    const encoded = await encodeShare(payload, 'rahasia-123')
+    expect(encoded.startsWith('2')).toBe(true)
+    expect(await decodeShare(encoded)).toBe(null)
+    expect(await decodeShare(encoded, 'salah')).toBe(null)
+    expect(await decodeShare(encoded, 'rahasia-123')).toEqual(payload)
+  })
 })

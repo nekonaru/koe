@@ -354,3 +354,17 @@ Dieksekusi pada 2026-11-28.
 - **Overlay pintasan.** Tombol ? membuka dialog native berisi daftar pintasan.
 - **Berbagi dwibahasa.** Payload tautan menyimpan `translations` dan `translationLang`. Tampilan bersama bisa beralih antara teks asli dan terjemahan tanpa mengubah proyek asli.
 - **Batasan.** Enkripsi passphrase untuk tautan berbagi belum diimplementasikan. Template memakai nama dan deskripsi bahasa Inggris yang diterjemahkan lewat katalog i18n EN/ID.
+
+
+## Bagian 25: Catatan Implementasi v2.3.0
+
+Dieksekusi pada 2026-11-28.
+
+- **Tautan berbagi terenkripsi.** Format payload tetap `0`/`1` untuk teks biasa dan terkompresi. Prefix `2` menandakan salt 16 byte, IV 12 byte, dan ciphertext AES-GCM. Kunci diturunkan dari passphrase dengan PBKDF2-SHA-256, 150.000 iterasi. Teks selalu dikompres sebelum disegel. `decodeShare` mengembalikan null untuk passphrase salah atau payload rusak, tanpa melempar error.
+- **Pembukaan tautan bersama.** Halaman awal kini Transcribe bila hash berisi `#share=`, sehingga tampilan hanya-baca langsung muncul. Tautan terenkripsi menampilkan kolom passphrase sebelum dekode.
+- **State tautan per hasil.** Tautan disimpan sebagai objek dengan id item. Salin tidak lagi menimpa URL dengan pesan, jadi tautan tetap bisa disalin manual.
+- **Mode baca.** `ReaderView` mengelompokkan segmen menjadi paragraf sekitar 420 karakter, mendukung teks terjemahan, dan meredupkan paragraf yang tidak cocok dengan pencarian.
+- **Kepadatan ringkas.** Override `--spacing` di root menggantikan aturan `[class*='px-']` yang menimpa padding semua elemen secara sembarangan.
+- **Perbaikan alur task.** Sebelumnya target terjemahan yang tersimpan tersembunyi ikut memaksa Whisper ke task translate walau pilihan task adalah Transcribe. Kini task hanya dipaksa bila task terpilih memang translate. Diverifikasi dengan rekaman presentasi Indonesian: keluaran tetap Indonesian.
+- **Template.** Field `description` yang tidak dipakai dihapus dari data template. Target terjemahan hanya ditulis untuk template yang menerjemahkan.
+- **Batasan.** Panjang tautan terenkripsi untuk transkrip panjang bisa melampaui batas praktis aplikasi chat. UI menolak tautan di atas 8000 karakter dan menyarankan ekspor file.

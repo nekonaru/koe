@@ -79,7 +79,7 @@
 | **Bilingual export** | SRT, VTT, CSV and Markdown with original and translated text together |
 | **Copy and download** | One click to clipboard, or save the chosen format per file |
 | **ZIP export** | Download every finished transcript in one archive, including each standalone viewer page |
-| **Read-only share link** | A compressed transcript carried in a URL, with no upload or account; shared views can switch to the translation |
+| **Read-only share link** | A compressed transcript carried in a URL, with no upload or account; optional passphrase encryption; shared views can switch to the translation |
 | **Viewer 2.0** | Standalone HTML with karaoke words, search, speed, chapters, themes and print |
 | **Waveform with seek** | Canvas waveform with progress fill; click anywhere to jump the player |
 | **Playback sync** | Listen to the audio with the current segment highlighted; click any timestamp to jump |
@@ -87,6 +87,7 @@
 | **Timestamp shift** | Shift every timestamp earlier or later by 1 second, handy for recordings with an intro |
 | **Search in transcripts** | Filter matches, dim non-matches, jump to the first hits |
 | **Inline editing** | Edit any segment directly in the list; exports reflect your edits |
+| **Reader mode** | Clean paragraphs without timestamps, for reading or screen readers |
 | **Word and segment stats** | Result footer shows word and segment counts |
 | **Words per minute** | Footer shows words per minute for the whole transcript |
 | **Re-transcribe** | Re-run with current settings; reuses in-memory PCM, no re-decode |

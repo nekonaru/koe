@@ -209,12 +209,63 @@ function KaraokeView({
   )
 }
 
+/** Reader view: clean paragraphs without timestamps, for reading or screen readers. */
+function ReaderView({
+  segments,
+  translations,
+  preferTranslation,
+  showTranslation,
+  query,
+}: {
+  segments: TranscriptSegment[]
+  translations?: string[]
+  preferTranslation: boolean
+  showTranslation: boolean
+  query: string
+}) {
+  const paragraphs = useMemo(() => {
+    const groups: Array<{ text: string; translated: string }> = []
+    let current: { text: string; translated: string } | null = null
+    segments.forEach((segment, index) => {
+      const translated = translations?.[index] ?? ''
+      const next = current ? `${current.text} ${segment.text}` : segment.text
+      const nextTranslated = current && translated ? `${current.translated} ${translated}` : translated
+      if (!current || next.length > 420) {
+        current = { text: segment.text, translated }
+        groups.push(current)
+      } else {
+        current.text = next
+        current.translated = nextTranslated
+      }
+    })
+    return groups.filter((group) => group.text.trim().length > 0)
+  }, [segments, translations])
+
+  const lowerQuery = query.trim().toLowerCase()
+  return (
+    <div className="max-w-none px-2 py-3" data-testid="reader-view">
+      {paragraphs.map((paragraph, index) => {
+        const primary = preferTranslation && paragraph.translated ? paragraph.translated : paragraph.text
+        const secondary = showTranslation && paragraph.translated ? (preferTranslation ? paragraph.text : paragraph.translated) : ''
+        const dim = lowerQuery.length > 0 && !`${paragraph.text} ${paragraph.translated}`.toLowerCase().includes(lowerQuery)
+        return (
+          <div key={index} className={['mb-3', dim ? 'opacity-35' : ''].join(' ')}>
+            <p className="text-[15px] leading-relaxed text-neutral-800 dark:text-warm/90">{primary}</p>
+            {secondary && <p className="mt-1 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">{secondary}</p>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export function TranscriptView({ getPcm, canPlay, segments, words, displayMode, onEditSegment, onShiftSegments, onPlayhead, translations, showTranslation, preferTranslation }: TranscriptViewProps) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [playState, setPlayState] = useState<'stopped' | 'playing' | 'paused'>('stopped')
   const [playheadMs, setPlayheadMs] = useState(0)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const [readerMode, setReaderMode] = useState(false)
 
   const ctxRef = useRef<AudioContext | null>(null)
   const bufferRef = useRef<AudioBuffer | null>(null)
@@ -398,6 +449,19 @@ export function TranscriptView({ getPcm, canPlay, segments, words, displayMode, 
             {playState === 'playing' ? t('results.pause') : t('results.listen')}
           </button>
         )}
+        {segments.length > 0 && displayMode !== 'karaoke' && (
+          <button
+            type="button"
+            onClick={() => setReaderMode((current) => !current)}
+            aria-pressed={readerMode}
+            className={[
+              'rounded-lg border px-3 py-1.5 text-xs font-extrabold focus-visible:ring-2 focus-visible:ring-coral/50',
+              readerMode ? 'border-coral bg-coral/15 text-coral' : 'border-ai/25 text-ai hover:bg-ai/5 dark:border-warm/20 dark:text-warm',
+            ].join(' ')}
+          >
+            {t('results.readerMode')}
+          </button>
+        )}
         {playState !== 'stopped' && (
           <button
             type="button"
@@ -420,6 +484,14 @@ export function TranscriptView({ getPcm, canPlay, segments, words, displayMode, 
           <p className="px-2 py-3 text-sm text-neutral-500">{t('results.emptyTranscript')}</p>
         ) : displayMode === 'karaoke' && words && words.length > 0 ? (
           <KaraokeView words={words} playheadMs={playheadMs} query={query} t={t} />
+        ) : readerMode ? (
+          <ReaderView
+            segments={segments}
+            translations={translations}
+            preferTranslation={preferTranslation ?? false}
+            showTranslation={showTranslation ?? false}
+            query={query}
+          />
         ) : (
           <ol className="space-y-1">
             {segments.map((segment, index) => {

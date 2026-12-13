@@ -59,9 +59,11 @@ body {
   top: var(--koe-space-2);
 }
 
-/* Density and contrast preferences. */
-.koe-compact [class*='px-'] { padding-inline: 0.6em; }
-.koe-compact [class*='py-'] { padding-block: 0.5em; }
+/* Density and contrast preferences. Compact density scales the spacing
+   token, so every Tailwind spacing utility shrinks consistently. */
+.koe-compact {
+  --spacing: 0.2rem;
+}
 .koe-contrast {
   --color-coral: #d63a12;
   --color-ai: #101b3d;

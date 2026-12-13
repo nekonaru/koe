@@ -240,7 +240,8 @@
                     "wpm":  "{wpm} words per minute",
                     "shiftBack":  "Shift timestamps earlier by 1 second",
                     "shiftForward":  "Shift timestamps later by 1 second",
-                    "karaokeHint":  "Karaoke mode, word-by-word follow the audio"
+                    "karaokeHint":  "Karaoke mode, word-by-word follow the audio",
+                    "readerMode":  "Reader mode"
                 },
     "workspace":  {
                       "saved":  "Saved",
@@ -329,7 +330,11 @@
                   "open":  "Open shared view",
                   "copied":  "Link copied",
                   "title":  "Share a read-only view",
-                  "readOnly":  "Read only view, no file is uploaded"
+                  "readOnly":  "Read only view, no file is uploaded",
+                  "passphrase":  "Passphrase (optional)",
+                  "passphraseHint":  "Encrypt the link; the receiver types this to open it",
+                  "encryptedTitle":  "Encrypted transcript",
+                  "encryptedBody":  "This shared link is protected. Enter the passphrase to read it."
               },
     "editor":  {
                    "matches":  "{count} matches",
