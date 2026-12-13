@@ -98,7 +98,7 @@ function GitHubIcon() {
 
 function Shell() {
   const { t, locale, setLocale } = useI18n()
-  const [page, setPage] = useState<Page>('home')
+  const [page, setPage] = useState<Page>(() => (window.location.hash.startsWith('#share=') ? 'transcribe' : 'home'))
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const [installPrompt, setInstallPrompt] = useState<(Event & { prompt: () => Promise<void> }) | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
@@ -206,15 +206,15 @@ function Shell() {
     try {
       const raw = localStorage.getItem('koe-settings-v1')
       const current = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
-      localStorage.setItem('koe-settings-v1', JSON.stringify({
-        ...current,
+      const patch: Record<string, unknown> = {
         language: template.language,
         model: template.model,
         task: template.task,
         outputFormat: template.format,
         displayMode: template.displayMode,
-        translateTarget: 'id',
-      }))
+      }
+      if (template.task === 'translate') patch.translateTarget = template.id === 'podcast' ? 'en' : 'id'
+      localStorage.setItem('koe-settings-v1', JSON.stringify({ ...current, ...patch }))
     } catch {
       // Settings are optional; the app still opens with defaults.
     }

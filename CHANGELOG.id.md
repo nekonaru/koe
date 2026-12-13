@@ -2,6 +2,26 @@
 
 Semua perubahan penting proyek ini dicatat di file ini.
 
+## v2.3.0
+
+Rilis penyempurnaan: tautan berbagi terenkripsi, mode baca, dan perbaikan kasus tepi di alur task.
+
+### Fitur baru
+
+- **Tautan berbagi terenkripsi.** Passphrase opsional menyegel tautan dengan AES-GCM dan PBKDF2; penerima membukanya di browser.
+- **Mode baca.** Tombol mengubah transkrip menjadi paragraf bersih tanpa timestamp, berguna untuk membaca dan screen reader.
+
+### Peningkatan
+
+- **Tautan bersama langsung terbuka.** Tautan dengan payload share kini mendarat di tampilan bersama, bukan halaman beranda.
+- **Hasil berbagi per file.** Setiap hasil menyimpan tautannya sendiri, dan tautan tetap terlihat setelah disalin.
+- **Kepadatan ringkas.** Pengaturan kini menskalakan token jarak, bukan menimpa class padding, sehingga layout tetap utuh.
+- **Default template.** Template hanya mengubah bahasa tujuan terjemahan bila template memang menerjemahkan.
+
+### Perbaikan bug
+
+- **Target terjemahan tersembunyi tidak lagi memaksa English.** Dengan task Transcribe, memilih target terjemahan sebelumnya bisa diam-diam mengubah keluaran Whisper ke English. Diverifikasi dengan rekaman Indonesian yang kini tetap Indonesian.
+- **State tautan tidak bocor.** Tautan berbagi tidak lagi muncul di semua kartu hasil atau hilang setelah disalin.
 ## v2.2.0
 
 Rilis penyempurnaan dan portabilitas: mulai lebih cepat dengan template, nyaman dibaca di lebih banyak perangkat, dan proyek bisa dipindah antar browser.

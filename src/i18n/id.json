@@ -240,7 +240,8 @@
                     "wpm":  "{wpm} kata per menit",
                     "shiftBack":  "Mundurkan timestamp 1 detik",
                     "shiftForward":  "Majukan timestamp 1 detik",
-                    "karaokeHint":  "Mode karaoke, kata demi kata mengikuti audio"
+                    "karaokeHint":  "Mode karaoke, kata demi kata mengikuti audio",
+                    "readerMode":  "Mode baca"
                 },
     "workspace":  {
                       "saved":  "Tersimpan",
@@ -329,7 +330,11 @@
                   "open":  "Buka tampilan bersama",
                   "copied":  "Tautan tersalin",
                   "title":  "Bagikan tampilan hanya-baca",
-                  "readOnly":  "Tampilan hanya-baca, tidak ada file yang diunggah"
+                  "readOnly":  "Tampilan hanya-baca, tidak ada file yang diunggah",
+                  "passphrase":  "Passphrase (opsional)",
+                  "passphraseHint":  "Enkripsi tautan; penerima mengetik ini untuk membukanya",
+                  "encryptedTitle":  "Transkrip terenkripsi",
+                  "encryptedBody":  "Tautan bersama ini dilindungi. Masukkan passphrase untuk membacanya."
               },
     "editor":  {
                    "matches":  "{count} kecocokan",

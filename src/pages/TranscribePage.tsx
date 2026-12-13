@@ -143,7 +143,8 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
   const [history, setHistory] = useState<Record<string, History<TranscriptSegment[]>>>({})
   const [device, setDevice] = useState<DeviceProfile | null>(null)
   const [shared, setShared] = useState<SharePayload | null>(null)
-  const [shareLink, setShareLink] = useState('')
+  const [shareState, setShareState] = useState<{ id: string; link: string; copied: boolean; error: boolean } | null>(null)
+  const [sharePassphrase, setSharePassphrase] = useState('')
   const [focusId, setFocusId] = useState<string | null>(null)
   const [preset, setPreset] = useState<'plain' | 'markdown' | 'captions' | 'clean'>('plain')
   const [find, setFind] = useState('')
@@ -177,6 +178,7 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
   const playheadRef = useRef(0)
   const modelRef = useRef(model)
   const translateTargetRef = useRef(translateTarget)
+  const taskRef = useRef(task)
   useEffect(() => {
     itemsRef.current = items
   }, [items])
@@ -186,6 +188,9 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
   useEffect(() => {
     translateTargetRef.current = translateTarget
   }, [translateTarget])
+  useEffect(() => {
+    taskRef.current = task
+  }, [task])
 
   const createWorker = useCallback((): Worker => {
     if (workerRef.current) return workerRef.current
@@ -267,8 +272,8 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
           )
           activeIdRef.current = null
           const finished = itemsRef.current.find((item) => item.id === id)
-          if (finished && translateTargetRef.current !== 'en') {
-            window.setTimeout(() => startTranslationRef.current(finished), 0)
+          if (finished && taskRef.current === 'translate' && translateTargetRef.current !== 'en') {
+            window.setTimeout(() => startTranslationRef.current(finished, 'english'), 0)
           }
           startNextRef.current()
           break
@@ -354,7 +359,7 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
       pcm: copy,
       modelId: modelRef.current,
       language: language === 'auto' ? null : language,
-      task: translateTargetRef.current !== 'en' ? 'translate' : task,
+      task: task === 'translate' && translateTargetRef.current !== 'en' ? 'translate' : task,
       granularity: displayMode === 'karaoke' ? 'word' : 'segment',
     }
     worker.postMessage(message, [copy.buffer])
@@ -410,7 +415,7 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
     return worker
   }, [])
 
-  const startTranslation = useCallback((item: QueueItem) => {
+  const startTranslation = useCallback((item: QueueItem, sourceOverride?: string) => {
     const target = getTranslationTarget(translateTargetRef.current)
     if (!target) return
     const texts = item.segments.map((segment) => segment.text)
@@ -418,7 +423,7 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
     translateActiveRef.current = item.id
     setTranslateProgress({ active: true, percent: 0, label: target.label })
     const worker = createTranslateWorker()
-    const sourceLang = item.detectedLanguage ?? 'english'
+    const sourceLang = sourceOverride ?? item.detectedLanguage ?? 'english'
     const message: ToTranslateWorker = {
       type: 'translate',
       texts,
@@ -602,11 +607,33 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
   }, [])
 
   // A shared link opens a read-only view without uploading anything.
+  // Encrypted links wait for the passphrase before decoding.
+  const [sharedRaw, setSharedRaw] = useState('')
+  const [sharedPassphrase, setSharedPassphrase] = useState('')
+  const [sharedError, setSharedError] = useState(false)
   useEffect(() => {
     const hash = window.location.hash
     if (!hash.startsWith('#share=')) return
-    void decodeShare<SharePayload>(hash.slice(7)).then(setShared)
+    const raw = hash.slice(7)
+    // Reading the share link once on mount.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setSharedRaw(raw)
+    void decodeShare<SharePayload>(raw).then((result) => {
+      if (result) setShared(result)
+      else if (!raw.startsWith('2')) setSharedError(true)
+    })
   }, [])
+
+  const unlockShared = useCallback(() => {
+    void decodeShare<SharePayload>(sharedRaw, sharedPassphrase).then((result) => {
+      if (result) {
+        setShared(result)
+        setSharedError(false)
+      } else {
+        setSharedError(true)
+      }
+    })
+  }, [sharedRaw, sharedPassphrase])
 
   // Open a saved project from Home or Projects.
   useEffect(() => {
@@ -642,6 +669,7 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
     setTask(project.task)
     setOutputFormat(project.format as OutputFormat)
     setDisplayMode(project.displayMode)
+    if (project.translationLang) setTranslateTarget(project.translationLang)
     setHistory({ [item.id]: initHistory(project.segments) })
     void getAudio(project.id).then((blob) => {
       if (!blob) return
@@ -888,19 +916,20 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
       translationLang: item.translationLang,
       createdAt: Date.now(),
     }
-    const url = await shareUrl(payload)
+    const passphrase = sharePassphrase.trim()
+    const url = await shareUrl(payload, passphrase || undefined)
     if (!url || url.length > 8000) {
-      setShareLink(t('share.tooLarge'))
+      setShareState({ id: item.id, link: t('share.tooLarge'), copied: false, error: true })
       return
     }
-    setShareLink(url)
+    setShareState({ id: item.id, link: url, copied: false, error: false })
     try {
       await navigator.clipboard.writeText(url)
-      setShareLink(t('share.copied'))
+      setShareState((current) => (current && current.link === url ? { ...current, copied: true } : current))
     } catch {
       // The link stays visible for manual copying.
     }
-  }, [language, t])
+  }, [language, sharePassphrase, t])
 
   const exportClip = useCallback((item: QueueItem) => {
     const pcm = pcmStoreRef.current.get(item.id)
@@ -1021,6 +1050,29 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-20">
+      {sharedRaw && !shared && (
+        <section className="mt-6 rounded-xl border border-coral/40 bg-coral/5 p-5" aria-labelledby="shared-unlock-title">
+          <h2 id="shared-unlock-title" className="text-lg font-black text-ai dark:text-warm">{t('share.encryptedTitle')}</h2>
+          <p className="mt-1 text-xs font-semibold text-neutral-500">{t('share.encryptedBody')}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input
+              type="password"
+              value={sharedPassphrase}
+              onChange={(event) => setSharedPassphrase(event.target.value)}
+              onKeyDown={(event) => { if (event.key === 'Enter') unlockShared() }}
+              placeholder={t('share.passphrase')}
+              aria-label={t('share.passphrase')}
+              autoComplete="current-password"
+              data-testid="unlock-passphrase"
+              className="min-w-48 flex-1 rounded-lg border border-ai/20 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-coral/50 dark:border-warm/15 dark:bg-ai dark:text-warm"
+            />
+            <button type="button" onClick={unlockShared} className="rounded-lg bg-ai px-4 py-2 text-xs font-extrabold text-warm dark:bg-warm dark:text-ai">
+              {t('share.open')}
+            </button>
+          </div>
+          {sharedError && <p className="mt-2 text-xs font-bold text-red-500" role="alert">{t('share.invalid')}</p>}
+        </section>
+      )}
       {shared && (
         <section className="mt-6 rounded-xl border border-coral/40 bg-coral/5 p-5" aria-labelledby="shared-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1488,9 +1540,16 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
                     </button>
                   </div>
                 </header>
-                {shareLink && (
-                  <p className="border-b border-ai/10 px-4 py-2 text-xs font-semibold text-coral dark:border-warm/10" role="status">
-                    {shareLink.startsWith('http') ? <a href={shareLink} className="underline" target="_blank" rel="noreferrer">{shareLink}</a> : shareLink}
+                {shareState && shareState.id === item.id && (
+                  <p className={["border-b px-4 py-2 text-xs font-semibold dark:border-warm/10", shareState.error ? "border-ai/10 text-red-500" : "border-ai/10 text-coral"].join(' ')} role="status">
+                    {shareState.error ? (
+                      shareState.link
+                    ) : (
+                      <>
+                        <a href={shareState.link} className="break-all underline" target="_blank" rel="noreferrer">{shareState.link}</a>
+                        {shareState.copied && <span className="ml-2 font-extrabold">{t('share.copied')}</span>}
+                      </>
+                    )}
                   </p>
                 )}
                 {item.translations && item.translations.length > 0 && (
@@ -1704,6 +1763,18 @@ export function TranscribePage({ restore, onSaved }: { restore?: RestoreRequest 
                       >
                         {t('translate.runAgain')}
                       </button>
+                    </label>
+                    <label className="block">
+                      <span className="text-xs font-extrabold text-neutral-600 dark:text-neutral-300">{t('share.passphrase')}</span>
+                      <input
+                        type="password"
+                        value={sharePassphrase}
+                        onChange={(event) => setSharePassphrase(event.target.value)}
+                        placeholder={t('share.passphraseHint')}
+                        autoComplete="new-password"
+                        data-testid="share-passphrase"
+                        className="mt-1 w-full rounded-lg border border-ai/20 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-coral/50 dark:border-warm/15 dark:bg-ai dark:text-warm"
+                      />
                     </label>
                     <label className="block">
                       <span className="text-xs font-extrabold text-neutral-600 dark:text-neutral-300">{t('projects.notes')}</span>
